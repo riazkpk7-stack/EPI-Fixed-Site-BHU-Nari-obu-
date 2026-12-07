@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPI Fixed Site Report</title>
+<style>
+:root{--navy:#12365a;--teal:#087f8c;--bg:#f2f6fa;--line:#d8e2ec}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#183047}
+header{background:linear-gradient(120deg,var(--navy),var(--teal));color:white;padding:22px 16px;text-align:center}
+header h1{margin:0 0 6px;font-size:23px}header p{margin:0;font-size:13px}
+main{max-width:900px;margin:18px auto;padding:0 12px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #12365a0a}
+h2{font-size:17px;color:var(--navy);margin:0 0 13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}input,select{width:100%;padding:10px;border:1px solid #c6d3df;border-radius:7px;font-size:15px;background:white}
+table{width:100%;border-collapse:collapse}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{background:#eaf2f8;color:var(--navy)}td input{min-width:75px;padding:8px}
+.buttons{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;font-size:14px;cursor:pointer;background:var(--teal);color:white}button.secondary{background:var(--navy)}button.light{background:#e5edf4;color:var(--navy)}
+#report{white-space:pre-wrap;background:#f8fbfd;border:1px dashed #b7c8d8;border-radius:8px;padding:14px;font-size:14px;line-height:1.5}
+footer{text-align:center;color:#617487;font-size:12px;padding:10px 0 24px}
+@media print{body{background:white}header{background:white;color:#12365a;border-bottom:2px solid #12365a}.buttons{display:none}.panel{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>EPI Fixed Site Vaccine Stock & Report</h1><p>Expanded Programme on Immunization | Health Facility Reporting</p></header>
+<main>
+<section class="panel"><h2>Facility & Reporting Details</h2><div class="grid">
+<div><label>Health Facility</label><input id="facility" value="BHU Nari OBU"></div>
+<div><label>District</label><input id="district" value="Malakand"></div>
+<div><label>Reporting Month</label><input id="month" type="month"></div>
+<div><label>Report Date</label><input id="date" type="date"></div>
+</div></section>
+<section class="panel"><h2>1. Vaccine & Syringe Stock at Fixed Site</h2>
+<table><thead><tr><th>No.</th><th>Item</th><th>Value / Quantity</th></tr></thead><tbody id="stock"></tbody></table>
+</section>
+<section class="panel"><h2>2. Vaccination Services</h2><div class="grid">
+<div><label>How are vaccination services provided?</label><select id="service"><option>Services at fixed centre</option><option>Fixed centre and outreach</option><option>Outreach services</option></select></div>
+<div><label>Children vaccinated at EPI fixed site (last one month)</label><input id="fixed" type="number" min="0" value="0"></div>
+<div><label>Children vaccinated during outreach (last one month)</label><input id="outreach" type="number" min="0" value="0"></div>
+</div></section>
+<section class="panel"><h2>Generated Report</h2><div id="report">Enter your data and tap Generate Report.</div>
+<div class="buttons"><button onclick="generate()">Generate Report</button><button onclick="shareWA()">Share on WhatsApp</button><button class="secondary" onclick="window.print()">Print / Save PDF</button><button class="light" onclick="saveData()">Save Data</button><button class="light" onclick="loadData()">Load Saved Data</button><button class="light" onclick="clearData()">Clear Form</button></div></section>
+<footer>Offline-ready app • Data saved locally on this device/browser</footer>
+</main>
+<script>
+const items=[
+"Is vaccine & syringe data available at the fixed site?",
+"Number of BCG vials present","Number of OPV vials present","Number of Rota vials present",
+"Number of Pneumococcal (PCV) vials present","Number of IPV vials present",
+"Number of Measles (MR) vials present","Number of TCV vials present","Number of Penta vials present",
+"Number of Td vials present","Number of reconstitution syringes available",
+"Number of auto-disable syringes (0.05 ml) available","Number of auto-disable syringes (0.5 ml) available"];
+const stock=document.getElementById('stock');
+items.forEach((item,i)=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td>${item}</td><td>${i===0?'<select id="s0"><option>Yes</option><option>No</option><option>Not available</option></select>':`<input id="s${i}" type="number" min="0" value="0" aria-label="${item}">`}</td>`;stock.appendChild(tr)});
+function val(id){return document.getElementById(id).value}
+function generate(){
+let text=`EPI FIXED SITE VACCINE STOCK & VACCINATION REPORT\nHealth Facility: ${val('facility')}\nDistrict: ${val('district')}\nReporting Month: ${val('month')||'Not entered'}\nReport Date: ${val('date')||'Not entered'}\n\n1. VACCINE & SYRINGE DATA\n`;
+items.forEach((item,i)=>text+=`${i+1}. ${item}: ${val('s'+i)}\n`);
+text+=`\n2. VACCINATION SERVICES\n1. How are vaccination services provided? ${val('service')}\n2. Children vaccinated at EPI fixed site in the last one month: ${val('fixed')}\n3. Children vaccinated during outreach in the last one month: ${val('outreach')}\n\nPrepared at: ${val('facility')}`;
+document.getElementById('report').textContent=text;return text}
+function shareWA(){let t=generate();if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
+function saveData(){let data={};document.querySelectorAll('input,select').forEach(e=>data[e.id]=e.value);localStorage.setItem('epiFixedSiteReport',JSON.stringify(data));alert('Data saved on this device.')}
+function loadData(){let d=JSON.parse(localStorage.getItem('epiFixedSiteReport')||'null');if(!d){alert('No saved data found.');return}Object.keys(d).forEach(id=>{let e=document.getElementById(id);if(e)e.value=d[id]});generate();alert('Saved data loaded.')}
+function clearData(){if(!confirm('Clear all entered values?'))return;document.querySelectorAll('input').forEach(e=>{if(e.type==='number')e.value=0;else if(e.id==='facility')e.value='BHU Nari OBU';else if(e.id==='district')e.value='Malakand';else e.value=''});document.getElementById('s0').value='Yes';document.getElementById('service').value='Services at fixed centre';document.getElementById('fixed').value=0;document.getElementById('outreach').value=0;document.getElementById('report').textContent='Enter your data and tap Generate Report.'}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+</script>
+</body></html>
